@@ -1,0 +1,26 @@
+[
+  {
+    "id": "1764916976826",
+    "name": "Test User",
+    "email": "test@example.com",
+    "message": "Test message",
+    "rating": null,
+    "createdAt": "2025-12-05T06:42:56.826Z"
+  },
+  {
+    "id": "1764921953309",
+    "name": "Test User",
+    "email": "test@example.com",
+    "message": "Test message",
+    "rating": 5,
+    "createdAt": "2025-12-05T08:05:53.309Z"
+  },
+  {
+    "id": "1764921953319",
+    "name": "Another User",
+    "email": "another@example.com",
+    "message": "Another message",
+    "rating": 3,
+    "createdAt": "2025-12-05T08:05:53.319Z"
+  }
+]

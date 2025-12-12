@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOUNDLESS YATHRA</title>
+ <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+html,body{height:100%;margin:0;background:#000;color:#e6f9ff;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;overflow-x:hidden;}
+/* Twinkling stars */
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.star-dot{position:absolute;border-radius:50%;background:var(--neon);box-shadow:0 0 8px rgba(0,234,255,0.9);opacity:.9;animation:twinkle 2s infinite alternate,drift 120s linear infinite}
+@keyframes twinkle{0%{opacity:.18;transform:scale(.8)}50%{opacity:1;transform:scale(1.05)}100%{opacity:.18;transform:scale(.8)}}
+@keyframes drift{0%{transform:translate(0,0);}50%{transform:translate(30px,-20px);}100%{transform:translate(0,0);}}
+
+/* Container & header */
+.container{max-width:1100px;margin:36px auto;padding:24px;position:relative;z-index:2}
+header{text-align:center}
+h1{margin:0;font-size:44px;color:var(--neon);text-shadow:0 0 12px rgba(0,234,255,0.12)}
+p.slogan{margin:6px 0 0;color:var(--neon);font-weight:600}
+
+/* Experience box */
+.experience{margin-top:16px;border:2px solid var(--neon);padding:16px;border-radius:10px;background:rgba(0,0,0,0.6);color:#dff8ff;box-shadow:0 0 24px rgba(0,234,255,0.18),0 8px 18px rgba(0,234,255,0.12);transition: transform 0.2s ease,box-shadow 0.2s ease;}
+.experience h3{margin:0 0 6px;color:var(--neon)}
+.experience p{margin:0;font-size:14px;line-height:1.25}
+
+.recent-box{display:none;margin-top:20px;border:10px solid var(--neon);padding:12px 18px;border-radius:10px;background:rgba(0,0,0,0.6);color:#dff8ff;box-shadow:0 0 24px rgba(0,234,255,0.18),0 8px 18px rgba(0,234,255,0.12);transition: transform 0.2s ease,box-shadow 0.2s ease;}
+.recent-box h3{margin:0 0 6px;color:var(--neon)}
+.recent-box p{margin:0;font-size:14px;line-height:1.25}
+
+/* Districts & places */
+.districts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;justify-content:center}
+.district-btn{padding:10px 14px;border-radius:8px;border:2px solid var(--neon);background:transparent;color:var(--neon);cursor:pointer;font-weight:700;box-shadow:0 0 24px rgba(0,234,255,0.18),0 8px 18px rgba(0,234,255,0.12);transition: transform 0.2s ease,box-shadow 0.2s ease}
+.district-btn:hover{transform:scale(1.05);box-shadow:0 0 28px rgba(0,234,255,0.3),0 12px 20px rgba(0,234,255,0.15);}
+.places{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+
+:root { --neon: #05e5ecec; }
+
+/* Wider centered booking form */
+.booking-modal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 700px; /* make modal wide */
+  max-width: 95%; /* responsive on small screens */
+  background: rgba(0,0,0,0.85);
+  border: 2px solid var(--neon);
+  border-radius: 12px;
+  padding: 20px; /* more padding for spacious look */
+  box-shadow: 0 0 22px rgba(0,234,255,0.18);
+  z-index: 99999;
+  display: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Modal title */
+.booking-modal h4 {
+  margin: 0 0 12px;
+  color: var(--neon);
+  font-size: 18px;
+  text-align: center;
+}
+
+/* Labels */
+.booking-modal label {
+  display: block;
+  color: var(--neon);
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+/* Inputs, select, textarea */
+.booking-modal input,
+.booking-modal textarea,
+.booking-modal select {
+  width: 100%;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.06);
+  background: transparent;
+  color: #dff8ff;
+  font-size: 14px;
+  margin-top: 4px;
+  box-shadow: 0 0 6px rgba(0,234,255,0.03);
+}
+
+/* Textarea */
+.booking-modal textarea {
+  resize: vertical;
+  min-height: 60px;
+  max-height: 120px;
+}
+
+/* Submit button */
+.booking-modal .submit-btn {
+  margin-top: 12px;
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border-radius: 6px;
+  border: none;
+  background: var(--neon);
+  color: #001;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(0,234,255,0.3);
+}
+
+/* Close X button */
+.booking-modal .close-x {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: var(--neon);
+  color: rgb(0, 0, 0);
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgb(0, 14, 15);
+}
+
+/* Star Rating Styles */
+.star-rating {
+  display: none; /* hidden until submitted */
+  flex-direction: row-reverse;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.star-rating input {
+  display: none;
+}
+
+.star-rating label {
+  font-size: 2rem;
+  color: #ccc;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.star-rating input:checked ~ label,
+.star-rating label:hover,
+.star-rating label:hover ~ label {
+  color: gold;
+}
+
+/* Thank you message */
+#thankYouMsg {
+  display: none;
+  text-align: center;
+  color: #39ff14;
+  font-size: 20px;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+/* Modals */
+.modal{position:fixed;left:50%;transform:translateX(-50%);background:#00131a;color:#e6f9ff;padding:12px;border-radius:10px;border:2px solid var(--neon);z-index:100000;min-width:260px;text-align:center;box-shadow:0 8px 30px rgba(0,234,255,0.06)}
+#modal1{top:38%;display:none} #modal2{top:48%;display:none} #ratingThankModal{top:50%;display:none}
+
+/* Price box top-right */
+#price-box{position:fixed;top:18px;right:18px;background:rgba(0,0,0,0.7);border:2px solid var(--neon);padding:10px 12px;border-radius:10px;color:var(--neon);font-weight:700;z-index:100000;box-shadow:0 0 18px rgba(0,234,255,0.12);transition: transform 0.2s ease,box-shadow 0.2s ease}
+
+/* Burst container */
+#burstContainer{position:fixed;inset:0;pointer-events:none;z-index:99998}
+
+/* Galaxy background overlay */
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 20% 30%,rgba(0,255,255,0.08),transparent 40%),radial-gradient(circle at 70% 70%,rgba(255,0,255,0.06),transparent 50%),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.05),transparent 60%);pointer-events:none;z-index:1;animation:galaxyMove 80s linear infinite;}
+@keyframes galaxyMove{0%{background-position:0% 0%,0% 0%,0% 0%;}50%{background-position:20% 10%,15% 25%,10% 5%;}100%{background-position:0% 0%,0% 0%,0% 0%;}}
+
+@media(max-width:420px){h1{font-size:26px}.booking-modal{width:200px}}
+ :root {
+      --bg: #0d0f14;
+      --fg: #e8eef8;
+      --muted: #b7c4d5;
+      --primary: #5ef1a2;
+      --accent: #ffd166;
+      --card: #161b25;
+      --border: #263042;
+      --focus: #70d6ff;
+      --danger: #ff6b6b;
+    }
+    html, body { margin:0; padding:0; height:100%; background:#000; color:#fff; font-family:Arial, sans-serif; }
+
+    /* Map */
+    #map { height:100vh; width:100vw; }
+
+    /* Website container (hidden until after zoom sequence) */
+    #website { display:none; background: var(--bg); color: var(--fg); }
+
+    /* Header */
+    header { position: sticky; top: 0; z-index: 1000; background: rgba(13,15,20,.7); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,.08); }
+    .wrap { width: min(1100px,92%); margin: 0 auto; }
+    .nav { display:flex; justify-content:space-between; align-items:center; padding:14px 0; }
+    .brand { font-weight:800; font-size:1.15rem; letter-spacing:.2px; }
+    .links { display:flex; gap:12px; flex-wrap:wrap; }
+    .links a { color: var(--muted); text-decoration:none; font-weight:600; padding:6px 10px; border-radius:8px; transition: color .25s, transform .25s, background .25s; }
+    .links a:hover { color: var(--fg); transform: translateY(-2px); background: rgba(255,255,255,.06); }
+
+    /* Hero */
+    .hero { min-height:60vh; display:grid; place-items:center; text-align:center; background:linear-gradient(135deg,#1a1f2b,#0d0f14); }
+    .hero-inner { padding:70px 20px; }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3rem); margin:0 0 10px; }
+    .hero p { color: var(--muted); margin:0 0 18px; }
+    .cta { display:inline-grid; grid-auto-flow:column; gap:10px; }
+    .btn { display:inline-block; padding:10px 16px; border-radius:10px; border:1px solid var(--border); background: linear-gradient(135deg, var(--primary), #42e18e); color:#0c1b12; font-weight:800; text-decoration:none; box-shadow:0 10px 30px rgba(94,241,162,.18); transition: transform .2s, box-shadow .2s; }
+    .btn:hover { transform: translateY(-1px) scale(1.03); box-shadow:0 16px 36px rgba(94,241,162,.25); }
+    .btn.alt { background: linear-gradient(135deg, var(--accent), #ffbd4a); color:#2a1a00; box-shadow:0 10px 30px rgba(255,209,102,.18); }
+    .visit-btn { display:inline-block; padding:10px 16px; border-radius:10px; border:1px solid var(--border); background:#00AFFF; color:white; font-weight:800; text-decoration:none; box-shadow:0 10px 30px rgba(0,175,255,.18); transition: transform .2s, box-shadow .2s; margin-top:10px; }
+    .visit-btn:hover { transform: translateY(-1px) scale(1.03); box-shadow:0 16px 36px rgba(0,175,255,.25); }
+
+    /* Sections */
+    section { padding:40px 0; }
+    .section-title { text-align:center; margin:0 0 8px; font-size:2rem; }
+    .section-sub { text-align:center; color: var(--muted); margin:0 0 24px; }
+
+    /* Cards */
+    .city { margin:26px 0; }
+    .card { background: var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); max-width:900px; margin:0 auto; overflow:hidden; }
+    .card-head { padding:16px; }
+    .card-info h3 { margin:0; font-size:1.25rem; }
+    .badge { display:inline-block; margin-left:8px; background: rgba(255,255,255,.06); border:1px dashed var(--border); color: var(--muted); padding:4px 8px; border-radius:20px; font-size:.8rem; }
+    .desc { color: var(--muted); margin:6px 0 0; }
+    .split { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 16px 16px; }
+    .list, .map, .info { background: rgba(255,255,255,.03); border-top:1px solid var(--border); border-radius:12px; padding:16px; }
+    .list h4, .map h4, .info h4 { margin:0 0 8px; font-size:1rem; color: var(--fg); }
+    .list ul { margin:0; padding-left:20px; }
+    .list li { margin:8px 0; color: var(--fg); }
+    .map iframe { width:100%; height:320px; border:0; border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+    .info p { margin:6px 0; color: var(--muted); }
+    .tip { color:#9bd7ff; }
+
+    /* Contact */
+    #contact .wrap-inner { width:min(800px,92%); margin:0 auto; }
+    form { display:grid; gap:12px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    input, textarea, select { padding:12px; border-radius:10px; border:1px solid var(--border); background:#0f131b; color: var(--fg); transition: box-shadow .2s, border-color .2s; }
+    input:focus, textarea:focus, select:focus { outline:none; border-color: var(--focus); box-shadow:0 0 0 3px rgba(112,214,255,.15); }
+    textarea { min-height:140px; resize:vertical; }
+    .options { display:flex; gap:14px; flex-wrap:wrap; color: var(--muted); }
+    button { justify-self:start; padding:12px 16px; border-radius:10px; border:1px solid var(--border); background: linear-gradient(135deg, var(--primary), #42e18e); color:#0c1b12; font-weight:800; cursor:pointer; transition: transform .2s, box-shadow .2s; }
+    button:hover { transform: translateY(-1px) scale(1.02); box-shadow:0 10px 26px rgba(94,241,162,.25); }
+    #formStatus { margin-top:8px; font-weight:700; min-height:22px; }
+
+    /* Rating Widget Styles */
+    .rating-widget { margin-top: 20px; text-align: center; margin: 0 auto; }
+    .rating-widget h4 { margin-bottom: 10px; color: var(--fg); font-size: 14px; }
+    .rating { direction: rtl; unicode-bidi: bidi-override; font-size: 32px; display: inline-block; }
+    .rating > span { cursor: pointer; color: #ddd; transition: transform 0.2s ease, color 0.2s ease; }
+    .rating > span:hover, .rating > span:hover ~ span { color: gold; transform: scale(1.1); }
+    .rating > span.selected, .rating > span.selected ~ span { color: gold; }
+    #ratingMessage { margin-top: 10px; font-weight: 700; min-height: 22px; font-size: 12px; }
+
+    /* Footer */
+    footer { border-top:1px solid rgba(255,255,255,.08); background:#0b0d12; }
+    .footer-wrap { display:flex; justify-content:space-between; align-items:center; padding:20px 0; color: var(--muted); }
+    .footer-wrap a { color: var(--muted); text-decoration:none; }
+    .footer-wrap a:hover { color: var(--fg); }
+    .footer-container { display: flex; flex-direction: column; align-items: flex-start; }
+    .rating-box { margin-bottom: 10px; }
+    .copyright { margin: 0; }
+
+    /* Responsive */
+    @media (max-width: 900px) { .split { grid-template-columns:1fr; } .row { grid-template-columns:1fr; } }
+
+    .offer-box {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        background: #05E5ECEC;
+        padding: 12px 18px;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: bold;
+        color: #000000;
+        box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    }
+
+</style>
+</head>
+<body>
+  <div id="stars"></div>
+  <div class="offer-box">SPECIAL OFFER :10% OFF for groups of 3+ from November to February</div>
+  <div class="container">
+  <header>
+    <h1>BOUNDLESS YATHRA</h1>
+    <p class="slogan">EVERY CITY TELLS A STORY</p>
+
+    <div class="experience" id="experienceBox">
+      <h3>OUR EXPERIENCE</h3>
+      <p>OUR ORGANISATION HAS 7 YEARS OF EXPERIENCE AND MADE 500+TRAVELS SUCCESSFULLY AND SAFELY. AND WE MAKE SURE THAT WE WILL ARRANGE EACH AND EVERY THING FOR YOUR SAFE AND HAPPY VACATION.</p>
+    </div>
+
+    <div class="districts" id="districts"></div>
+    <div class="places" id="places"></div>
+    <button id="viewBookingsBtn" class="district-btn">View My Bookings</button>
+    <button id="viewRecentBookingBtn" class="district-btn">View Recent Booking</button>
+  </header>
+</div>
+
+<div id="price-box">PER PERSON<br>PER DAY<br>Rs 1250</div>
+<div id="burstContainer"></div>
+
+<div id="bookingModal" class="booking-modal" role="dialog" aria-hidden="true">
+  <div class="close-x" id="closeForm">X</div>
+  <h4 id="bookingTitle">Booking</h4>
+  <label for="name">NAME</label><input id="name" type="text" placeholder="Your name">
+  <label for="phone">PHONE NUMBER</label><input id="phone" type="tel" placeholder="Phone">
+  <label for="persons">NUMBER OF PERSONS</label><input id="persons" type="number" min="1" value="1">
+  <label for="start">DATE OF STARTING</label><input id="start" type="date">
+  <label for="end">DATE OF VACATING</label><input id="end" type="date">
+  <label for="transport">MODE OF TRANSPORT</label>
+ <select id="transport">
+  <option value="bus" style="color: rgb(0, 0, 0);">Bus</option>
+  <option value="car" style="color: rgb(0, 0, 0);">Car</option>
+  <option value="train" style="color: rgb(0, 0, 0);">Train</option>
+  <option value="flight" style="color: rgb(24, 15, 0);">Flight</option>
+</select>
+
+  <label>PAYMENT THROUGH</label>
+  <div style="display:flex;gap:6px;margin-top:6px">
+    <label style="color:var(--neon);font-weight:700"><input type="radio" name="pay" value="CASH" checked> CASH</label>
+    <label style="color:var(--neon);font-weight:700"><input type="radio" name="pay" value="CREDIT"> CREDIT</label>
+  </div>
+  <label for="details">ADDITIONAL DETAILS</label>
+  <textarea id="details" placeholder="Any preferences..."></textarea>
+  <button class="submit-btn" id="submitBooking">SUBMIT</button>
+</div>
+
+<div id="modal1" class="modal">THANK YOU FOR BOOKING US</div>
+<div id="modal2" class="modal">YOUR BOOKING HAS CONFORMED.<br>HERE IS YOUR GUIDE'S DETAILS<br>NAME: XXX ; CONTACT NUMBER: 0000000000<br>FOR ANY FURTHER DETAILS JUST CONTACT YOUR GUIDE. AND THE RECOMMENDED VEHICLE WILL REACH YOUR DESTINATION AT THE RIGHT TIME.</div>
+<div id="ratingThankModal" class="modal">THANKS FOR RATING!</div>
+
+<div id="viewBookingsModal" class="booking-modal" role="dialog" aria-hidden="true">
+  <div class="close-x" id="closeViewModal">X</div>
+  <h4>View My Bookings</h4>
+  <label for="viewPhone">PHONE NUMBER</label><input id="viewPhone" type="tel" placeholder="Enter your phone number">
+  <button class="submit-btn" id="fetchBookings">VIEW BOOKINGS</button>
+  <div id="bookingsList" style="margin-top:20px;max-height:300px;overflow-y:auto;"></div>
+</div>
+
+<div id="recentBookingModal" class="booking-modal" role="dialog" aria-hidden="true">
+  <div class="close-x" id="closeRecentModal">X</div>
+  <h4>Recent Booking</h4>
+  <p>Name: <span id="modalRecentName"></span></p>
+  <p>Phone: <span id="modalRecentPhone"></span></p>
+  <p>Persons: <span id="modalRecentPersons"></span></p>
+  <p>Dates: <span id="modalRecentDates"></span></p>
+  <p>Transport: <span id="modalRecentTransport"></span></p>
+  <p>Payment: <span id="modalRecentPayment"></span></p>
+  <p>Details: <span id="modalRecentDetails"></span></p>
+  <p>District: <span id="modalRecentDistrict"></span></p>
+  <p>Place: <span id="modalRecentPlace"></span></p>
+</div>
+
+<script>
+// Twinkling stars
+(function(){const c=document.getElementById('stars');for(let i=0;i<80;i++){const d=document.createElement('div');d.className='star-dot';const s=Math.random()*3+1;d.style.width=d.style.height=s+'px';d.style.left=Math.random()*100+'%';d.style.top=Math.random()*100+'%';d.style.opacity=0.2+Math.random()*0.8;c.appendChild(d);}})();
+
+// Districts & Places
+const districtsList=['MADURAI','KANYAKUMARI','OOTY','KODAIKANAL','CHENNAI','THANJAVUR','RAMANATHAPURAM','KALLAKURICHI'];
+const places={MADURAI:['Meenakshi Amman Temple','Thirumalai Nayakar Palace','Alagar Koyil','Gandhi Museum','Vaigai Dam'],KANYAKUMARI:['Vivekananda Rock','Thiruvalluvar Statue','Kanyakumari Beach','Sunrise Point','Kanyakumari Lighthouse'],OOTY:['Doddabetta Peak','Ooty Lake','Botanical Gardens','Nilgiri Mountain Railway','Tea Gardens'],KODAIKANAL:["Coaker's Walk",'Bryant Park','Pillar Rocks','Kodaikanal Lake','Silver Cascade Falls'],CHENNAI:['Marina Beach','Fort St. George','Kapaleeshwarar Temple','Government Museum','Mahabalipuram'],THANJAVUR:['Brihadeeswarar Temple','Thanjavur Palace','Art Gallery','Saraswathi Mahal Library','Gangaikonda Cholapuram'],RAMANATHAPURAM:['Ramanathaswamy Temple','Dhanushkodi','Pamban Bridge','Rameswaram Beach','Kothandaramaswamy Temple'],KALLAKURICHI:['Chellakere Fort','Agasthiar Falls','Kallakurichi Temple','River Viewpoint','Local Heritage Museum']};
+const districtsEl=document.getElementById('districts');const placesEl=document.getElementById('places');
+for(const d of districtsList){const b=document.createElement('button');b.className='district-btn';b.textContent=d;b.addEventListener('click',()=>{playStarburst(b);renderPlaces(d);});districtsEl.appendChild(b);}
+function renderPlaces(d){placesEl.innerHTML='';document.getElementById('bookingModal').style.display='none';for(const p of (places[d]||[])){const pb=document.createElement('button');pb.className='district-btn';pb.textContent=p;pb.addEventListener('click',()=>{playStarburst(pb);openBooking(d,p);});placesEl.appendChild(pb);}placesEl.scrollIntoView({behavior:'smooth',block:'center'});}
+
+// Booking modal
+const bookingModal=document.getElementById('bookingModal');
+document.getElementById('closeForm').addEventListener('click',()=>bookingModal.style.display='none');
+function openBooking(district,place){document.getElementById('bookingTitle').textContent=`${district}   ${place}`;['name','phone','persons','start','end','details'].forEach(id=>document.getElementById(id).value='');document.getElementById('transport').value='Bus';bookingModal.style.display='block';}
+
+// Starburst & Star Shower
+const burstContainer=document.getElementById('burstContainer');
+function playStarburst(el){const r=el.getBoundingClientRect();const cx=r.left+r.width/2+window.scrollX;const cy=r.top+r.height/2+window.scrollY;for(let i=0;i<18;i++){const s=document.createElement('div');s.style.position='fixed';s.style.left=cx+'px';s.style.top=cy+'px';const sz=6+Math.random()*8;s.style.width=s.style.height=sz+'px';s.style.borderRadius='50%';s.style.background='var(--neon)';s.style.zIndex=99999;s.style.pointerEvents='none';burstContainer.appendChild(s);const angle=Math.random()*Math.PI*2;const dist=40+Math.random()*160;const tx=Math.cos(angle)*dist;const ty=Math.sin(angle)*dist;s.animate([{transform:'translate(0,0) scale(0.6)',opacity:1},{transform:`translate(${tx}px,${ty}px) scale(1.2)`,opacity:0}],{duration:700+Math.random()*700,easing:'cubic-bezier(.2,.6,.2,1)'}).onfinish=()=>s.remove();}}
+function runStarShower(c=140){for(let i=0;i<c;i++){const s=document.createElement('div');s.style.position='fixed';s.style.left=Math.random()*100+'%';s.style.top='-10px';const sz=4+Math.random()*6;s.style.width=s.style.height=sz+'px';s.style.background='var(--neon)';s.style.borderRadius='50%';s.style.zIndex=99997;s.style.pointerEvents='none';burstContainer.appendChild(s);const dx=(Math.random()-0.5)*300;const dur=1800+Math.random()*2200;s.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx}px,${window.innerHeight+200}px)`,opacity:0}],{duration:dur,easing:'linear',delay:Math.random()*300}).onfinish=()=>s.remove();}}
+
+// Firecracker effect (upgraded intensity)
+function playFirecracker(x, y) {
+  const colors = ['#ff0000','#ff7700','#ffff00','#00ff00','#00ffff','#ff00ff','#ffffff'];
+  const sparksCount = 60; // more sparks for intensity
+  for (let i = 0; i < sparksCount; i++) {
+    const spark = document.createElement('div');
+    spark.style.position = 'fixed';
+    spark.style.left = x + 'px';
+    spark.style.top = y + 'px';
+    const size = 3 + Math.random() * 5;
+    spark.style.width = spark.style.height = size + 'px';
+    spark.style.borderRadius = '50%';
+    spark.style.background = colors[Math.floor(Math.random() * colors.length)];
+    spark.style.zIndex = 99996;
+    spark.style.pointerEvents = 'none';
+    burstContainer.appendChild(spark);
+
+    const angle = Math.random() * 2 * Math.PI;
+    const speed = 50 + Math.random() * 80;
+    const gravity = 0.6;
+    let posX = 0, posY = 0;
+    let velX = Math.cos(angle) * speed;
+    let velY = Math.sin(angle) * speed;
+
+    const anim = setInterval(() => {
+      velY += gravity * 0.8;
+      posX += velX * 0.08;
+      posY += velY * 0.08;
+      spark.style.transform = `translate(${posX}px,${posY}px)`;
+      spark.style.opacity = Math.max(0, 1 - posY / 250);
+    }, 16);
+
+    setTimeout(() => { clearInterval(anim); spark.remove(); }, 1500 + Math.random() * 800);
+  }
+}
+document.addEventListener('click', (e) => playFirecracker(e.clientX, e.clientY));
+
+// Booking submit with localStorage
+document.getElementById('submitBooking').addEventListener('click', () => {
+  const name = document.getElementById('name').value.trim();
+  const phone = document.getElementById('phone').value.trim().replace(/\D/g, '');
+  const persons = document.getElementById('persons').value.trim();
+  const start = document.getElementById('start').value.trim();
+  const end = document.getElementById('end').value.trim();
+  const transport = document.getElementById('transport').value;
+  const pay = document.querySelector('input[name="pay"]:checked')?.value;
+  const details = document.getElementById('details').value.trim();
+  const district = document.getElementById('bookingTitle').textContent.split('   ')[0];
+  const place = document.getElementById('bookingTitle').textContent.split('   ')[1];
+
+  if (!name || !phone || !persons || !start || !end || !transport || !pay) {
+    alert('Please fill all required details before submitting.');
+    return;
+  }
+
+  // Create booking object
+  const booking = {
+    id: Date.now().toString(),
+    name,
+    phone,
+    persons: parseInt(persons),
+    startDate: new Date(start),
+    endDate: new Date(end),
+    transport,
+    payment: pay,
+    details,
+    district,
+    place,
+    createdAt: new Date()
+  };
+
+  // Get existing bookings for this phone
+  let bookings = JSON.parse(localStorage.getItem(phone) || '[]');
+
+  // Check for duplicate by ID
+  if (bookings.some(b => b.id === booking.id)) {
+    alert('This booking already exists.');
+    return;
+  }
+
+  // Add new booking
+  bookings.push(booking);
+  localStorage.setItem(phone, JSON.stringify(bookings));
+
+  // Save recent booking
+  localStorage.setItem('recentBooking', JSON.stringify(booking));
+
+  // Success
+  playStarburst(document.getElementById('submitBooking'));
+  runStarShower(180);
+  const m1 = document.getElementById('modal1');
+  const m2 = document.getElementById('modal2');
+  m1.style.display = 'block';
+  setTimeout(()=>{m1.style.display='none';m2.style.display='block';runStarShower(80);setTimeout(()=>m2.style.display='none',4000);},2000);
+  bookingModal.style.display = 'none';
+  // Clear form
+  ['name','phone','persons','start','end','details'].forEach(id => document.getElementById(id).value = '');
+});
+
+// Close modals on ESC
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape'){bookingModal.style.display='none';document.getElementById('modal1').style.display='none';document.getElementById('modal2').style.display='none';}});
+
+// Starburst for other buttons
+document.addEventListener('click',(e)=>{if(e.target.tagName==='BUTTON'&&!e.target.classList.contains('district-btn')){playStarburst(e.target);}});
+
+// View Bookings Modal
+const viewBookingsModal = document.getElementById('viewBookingsModal');
+document.getElementById('viewBookingsBtn').addEventListener('click', () => {
+  viewBookingsModal.style.display = 'block';
+});
+document.getElementById('closeViewModal').addEventListener('click', () => {
+  viewBookingsModal.style.display = 'none';
+});
+
+// Recent Booking Modal
+const recentBookingModal = document.getElementById('recentBookingModal');
+document.getElementById('closeRecentModal').addEventListener('click', () => {
+  recentBookingModal.style.display = 'none';
+});
+document.getElementById('viewRecentBookingBtn').addEventListener('click', () => {
+  const recent = JSON.parse(localStorage.getItem('recentBooking'));
+  if (recent) {
+    document.getElementById('modalRecentName').textContent = recent.name;
+    document.getElementById('modalRecentPhone').textContent = recent.phone;
+    document.getElementById('modalRecentPersons').textContent = recent.persons;
+    document.getElementById('modalRecentDates').textContent = `${recent.startDate} to ${recent.endDate}`;
+    document.getElementById('modalRecentTransport').textContent = recent.transport;
+    document.getElementById('modalRecentPayment').textContent = recent.payment;
+    document.getElementById('modalRecentDetails').textContent = recent.details;
+    document.getElementById('modalRecentDistrict').textContent = recent.district;
+    document.getElementById('modalRecentPlace').textContent = recent.place;
+    recentBookingModal.style.display = 'block';
+  } else {
+    alert('No recent booking found.');
+  }
+});
+document.getElementById('fetchBookings').addEventListener('click', () => {
+  const phone = document.getElementById('viewPhone').value.trim().replace(/\D/g, '');
+  if (!phone) {
+    alert('Please enter your phone number.');
+    return;
+  }
+  const bookings = JSON.parse(localStorage.getItem(phone) || '[]');
+  const list = document.getElementById('bookingsList');
+  list.innerHTML = '';
+  const containerDiv = document.createElement('div');
+  containerDiv.style.border = '1px solid #ccc';
+  containerDiv.style.padding = '10px';
+  if (bookings.length === 0) {
+    containerDiv.innerHTML = '<p>No bookings found for this phone number.</p>';
+  } else {
+    let content = '';
+    bookings.forEach(booking => {
+      content += `<strong>${booking.place} - ${booking.district}</strong><br>Name: ${booking.name}<br>Persons: ${booking.persons}<br>Dates: ${booking.startDate} to ${booking.endDate}<br>Transport: ${booking.transport}<br>Payment: ${booking.payment}<br>Details: ${booking.details}<br>`;
+    });
+    containerDiv.innerHTML = content;
+  }
+  list.appendChild(containerDiv);
+});
+
+// Display Recent Booking
+function displayRecentBooking() {
+  const recent = JSON.parse(localStorage.getItem('recentBooking'));
+  if (recent) {
+    document.getElementById('recentName').textContent = recent.name;
+    document.getElementById('recentPhone').textContent = recent.phone;
+    document.getElementById('recentPersons').textContent = recent.persons;
+    document.getElementById('recentDates').textContent = `${recent.startDate} to ${recent.endDate}`;
+    document.getElementById('recentTransport').textContent = recent.transport;
+    document.getElementById('recentPayment').textContent = recent.payment;
+    document.getElementById('recentDetails').textContent = recent.details;
+    document.getElementById('recentDistrict').textContent = recent.district;
+    document.getElementById('recentPlace').textContent = recent.place;
+    document.getElementById('recentBookingBox').style.display = 'block';
+  } else {
+    document.getElementById('recentBookingBox').style.display = 'none';
+  }
+}
+
+window.addEventListener('load', displayRecentBooking);
+
+// Rating widget functionality for initial page
+const ratingSpans = document.querySelectorAll('.rating span');
+let selectedRating = 0;
+ratingSpans.forEach(span => {
+  span.addEventListener('click', () => {
+    selectedRating = parseInt(span.getAttribute('data-rating'));
+    // Update visual selection
+    ratingSpans.forEach(s => s.classList.remove('selected'));
+    for (let i = 5 - selectedRating; i < 5; i++) {
+      ratingSpans[i].classList.add('selected');
+    }
+    document.getElementById('ratingMessage').textContent = `You rated ${selectedRating} star${selectedRating > 1 ? 's' : ''}!`;
+  });
+});
+</script>
+  <!-- Leaflet Map Intro -->
+  <div id="map" aria-label="Interactive map intro"></div>
+
+  <!-- Website Content -->
+  <div id="website">
+    <!-- Header -->
+    <header>
+      <div class="wrap nav">
+        <h1 class="brand">🌍 Tamil Nadu Tourism</h1>
+        <nav class="links" aria-label="Primary">
+          <a href="#madurai">Madurai (மதுரை)</a>
+          <a href="#kanyakumari">Kanyakumari (கன்னியாகுமரி)</a>
+          <a href="#ooty">Ooty (ஊட்டி)</a>
+          <a href="#kodai">Kodaikanal (கொடைக்கானல்)</a>
+          <a href="#chennai">Chennai (சென்னை)</a>
+          <a href="#kallakurichi">Kallakurichi (கள்ளக்குறிச்சி)</a>
+          <a href="#ramnad">Ramanathapuram (ராமநாதபுரம்)</a>
+          <a href="#thanjavur">Thanjavur (தஞ்சாவூர்)</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero" id="home">
+      <div class="hero-inner">
+        <h1>Discover Tamil Nadu</h1>
+        <p>Explore eight heritage destinations and their historic treasures</p>
+        <div class="cta">
+          <a class="btn" href="#madurai">Start exploring</a>
+        </div>
+        <a class="visit-btn" href="photo/tourist_feedback.html" target="_blank">View Tourist Feedback</a>
+      </div>
+    </section>
+
+    <!-- Destinations -->
+    <section aria-labelledby="destinations-title">
+      <div class="wrap">
+        <h2 id="destinations-title" class="section-title">Heritage destinations</h2>
+        <p class="section-sub">Madurai • Kanyakumari • Ooty • Kodaikanal • Chennai • Kallakurichi • Ramanathapuram • Thanjavur</p>
+
+        <!-- Madurai -->
+        <div class="city" id="madurai">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-info">
+                <h3>Madurai (மதுரை) <span class="badge">Temple City</span></h3>
+                <p class="desc">Ancient city famed for Dravidian architecture and living traditions.</p>
+              </div>
+            </div>
+            <div class="split">
+              <div class="list">
+                <h4>Top 5 historical places</h4>
+                <ul>
+                  <li>Meenakshi Amman Temple (மீனாட்சி அம்மன் கோவில்)</li>
+                  <li>Thirumalai Nayak Palace (திருமலை நாயக்கர் மாளிகை)</li>
+                  <li>Gandhi Memorial Museum (காந்தி நினைவகம்)</li>
+                  <li>Koodal Azhagar Temple (கூடல் அழகர் கோவில்)</li>
+                  <li>Pazhamudhir Solai (பழமுதிர் சோலை)</li>
+                </ul>
+              </div>
+              <div class="map">
+                <h4>Map</h4>
+                <iframe title="Madurai map" src="https://maps.google.com/maps?q=madurai&t=&z=11&ie=UTF8&iwloc=&output=embed"></iframe>
+              </div>
+            </div>
+            <div class="info">
+              <h4>Travel details</h4>
+              <p><b>Best time:</b> October – March</p>
+              <p><b>Cuisine:</b> Jigarthanda, Kari Dosa</p>
+              <p><b>Festival:</b> Chithirai Thiruvizha</p>
+              <p class="tip"><b>Tip:</b> Visit Meenakshi Temple at dawn to avoid crowds.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kanyakumari -->
+        <div class="city" id="kanyakumari">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-info">
+                <h3>Kanyakumari (கன்னியாகுமரி) <span class="badge">India’s Southern Tip</span></h3>
+                <p class="desc">Where the Arabian Sea, Bay of Bengal, and Indian Ocean meet.</p>
+              </div>
+            </div>
+            <div class="split">
+              <div class="list">
+                <h4>Top 5 historical places</h4>
+                <ul>
+                  <li>Vivekananda Rock Memorial (விவேகானந்தர் பாறை நினைவிடம்)</li>
+                  <li>Thiruvalluvar Statue (திருவள்ளுவர் சிலை)</li>
+                  <li>Padmanabhapuram Palace (பத்மநாபபுரம் அரண்மனை)</li>
+                  <li>Kumari Amman Temple (குமரி அம்மன் கோவில்)</li>
+                  <li>Our Lady of Ransom Church (அவர் லேடி ஆஃப் ரான்சம் தேவாலயம்)</li>
+                </ul>
+              </div>
+              <div class="map">
+                <h4>Map</h4>
+                <iframe title="Kanyakumari map" src="https://maps.google.com/maps?q=kanyakumari&t=&z=11&ie=UTF8&iwloc=&output=embed"></iframe>
+              </div>
+            </div>
+            <div class="info">
+              <h4>Travel details</h4>
+              <p><b>Best time:</b> October – February</p>
+              <p><b>Cuisine:</b> Fish curry, Nendran banana chips</p>
+              <p><b>Festival:</b> Cape Festival</p>
+              <p class="tip"><b>Tip:</b> Catch sunrise at the memorial jetty and sunset at the beach.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ooty -->
+        <div class="city" id="ooty">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-info">
+                <h3>Ooty (ஊட்டி) <span class="badge">Queen of Hills</span></h3>
+                <p class="desc">Colonial hill station with tea estates and cool climate.</p>
+              </div>
+            </div>
+            <div class="split">
+              <div class="list">
+                <h4>Top 5 historical places</h4>
+                <ul>
+                  <li>Stone House (ஸ்டோன் ஹவுஸ்)</li>
+                  <li>St. Stephen’s Church (செயின்ட் ஸ்டீபன்ஸ் தேவாலயம்)</li>
+                  <li>Ooty Lake (ஊட்டி ஏரி)</li>
+                  <li>Government Botanical Garden (அரசு தாவரவியல் பூங்கா)</li>
+                  <li>Government Rose Garden (அரசு ரோஜா பூங்கா)</li>
+                </ul>
+              </div>
+              <div class="map">
+                <h4>Map</h4>
+                <iframe title="Ooty map" src="https://maps.google.com/maps?q=ooty&t=&z=11&ie=UTF8&iwloc=&output=embed"></iframe>
+              </div>
+            </div>
+            <div class="info">
+              <h4>Travel details</h4>
+              <p><b>Best time:</b> March – June, September – November</p>
+              <p><b>Cuisine:</b> Varkey biscuits, Nilgiri tea</p>
+              <p><b>Festival:</b> Summer Flower Show</p>
+              <p class="tip"><b>Tip:</b> Book Nilgiri Mountain Railway tickets in advance.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kodaikanal -->
+        <div class="city" id="kodai">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-info">
+                <h3>Kodaikanal (கொடைக்கானல்) <span class="badge">Princess of Hills</span></h3>
+                <p class="desc">Misty vistas, serene lakes, and scenic mountain paths.</p>
+              </div>
+            </div>
+            <div class="split">
+              <div class="list">
+                <h4>Top 5 historical places</h4>
+                <ul>
+                  <li>Kodaikanal Lake (கொடைக்கானல் ஏரி)</li>
+                  <li>Coaker’s Walk (கோகர் நடைபாதை)</li>
+                  <li>Bryant Park (ப்ரையன்ட் பூங்கா)</li>
+                  <li>Pillar Rocks (பில்லர் ராக்ஸ்)</li>
+                  <li>Kurunji Andavar Temple (குறிஞ்சி ஆண்டவர் கோவில்)</li>
+                </ul>
+              </div>
+              <div class="map">
+                <h4>Map</h4>
+                <iframe title="Kodaikanal map" src="https://maps.google.com/maps?q=kodaikanal&t=&z=11&ie=UTF8&iwloc=&output=embed"></iframe>
+              </div>
+            </div>
+            <div class="info">
+              <h4>Travel details</h4>
+              <p><b>Best time:</b> April – June, September – October</p>
+              <p><b>Cuisine:</b> Homemade chocolates, millet dishes</p>
+              <p><b>Festival:</b> Summer Festival</p>
+              <p class="tip"><b>Tip:</b> Evenings get cold—carry a light jacket.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chennai -->
+        <div class="city" id="chennai">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-info">
+                <h3>Chennai (சென்னை) <span class="badge">Capital City</span></h3>
+                <p class="desc">Maritime heritage, colonial landmarks, and vibrant culture.</p>
+              </div>
+            </div>
+            <div class="split">
+              <div class="list">
+                <h4>Top 5 historical places</h4>
+                <ul>
+                  <li>Fort St. George (ஃபோர்ட் செயின்ட் ஜார்ஜ்)</li>
+                  <li>Government Museum (அரசு அருங்காட்சியகம்)</li>
+                  <li>San Thome Cathedral (சான் தோமே பேராலயம்)</li>
+                  <li>Valluvar Kottam (வள்ளுவர் கோட்டம்)</li>
+                  <li>Connemara Public Library (கோனெமாரா பொது நூலகம்)</li>
+                </ul>
+              </div>
+              <div class="map">
+                <h4>Map</h4>
+                <iframe title="Chennai map" src="https://maps.google.com/maps?q=chennai&t=&z=11&ie=UTF8&iwloc=&output=embed"></iframe>
+              </div>
+            </div>
+            <div class="info">
+              <h4>Travel details</h4>
+              <p><b>Best time:</b> November – February</p>
+              <p><b>Cuisine:</b> Filter coffee, idli-sambar, Marina bajji</p>
+              <p><b>Festival:</b> Margazhi Music Season</p>
+              <p class="tip"><b>Tip:</b> Use metro for quick transit across the city.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kallakurichi -->
+        <div class="city" id="kallakurichi">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-info">
+                <h3>Kallakurichi (கள்ளக்குறிச்சி) <span class="badge">Kalvarayan Hills</span></h3>
+                <p class="desc">Hill heritage and ancient temples in and around the district.</p>
+              </div>
+            </div>
+            <div class="split">
+              <div class="list">
+                <h4>Top 5 historical places</h4>
+                <ul>
+                  <li>Kalvarayan Hills (கல்வராயன் மலை)</li>
+                  <li>Thirukkoilur Ulagalanda Perumal (திருக்கோயிலூர் உலகளந்த பெருமாள்)</li>
+                  <li>Veerachozhan Temple (வீரசோழன் கோவில்)</li>
+                  <li>Muthalvannar Temple (முதல்வண்ணர் கோவில்)</li>
+                  <li>Avoor Lake surroundings (ஆவூர் ஏரி பகுதிகள்)</li>
+                </ul>
+              </div>
+              <div class="map">
+                <h4>Map</h4>
+                <iframe title="Kallakurichi map" src="https://maps.google.com/maps?q=kallakurichi&t=&z=10&ie=UTF8&iwloc=&output=embed"></iframe>
+              </div>
+            </div>
+            <div class="info">
+              <h4>Travel details</h4>
+              <p><b>Best time:</b> October – February</p>
+              <p><b>Cuisine:</b> Millet-based dishes, sugarcane products</p>
+              <p><b>Festival:</b> Local temple fairs</p>
+              <p class="tip"><b>Tip:</b> Hill roads can be winding—drive in daylight.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ramanathapuram -->
+        <div class="city" id="ramnad">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-info">
+                <h3>Ramanathapuram (ராமநாதபுரம்) <span class="badge">Ramnad Region</span></h3>
+                <p class="desc">Historic seat of Sethupathi rulers and sacred coastal sites.</p>
+              </div>
+            </div>
+            <div class="split">
+              <div class="list">
+                <h4>Top 5 historical places</h4>
+                <ul>
+                  <li>Uthirakosamangai Temple (உத்திரகோசமங்கை)</li>
+                  <li>Thiruppullani Temple (திருப்புள்ளாணி)</li>
+                  <li>Devipattinam Navapashanam (தேவிபட்டினம் நவபாசாணம்)</li>
+                  <li>Ramanathapuram Palace (ராமநாதபுரம் அரண்மனை)</li>
+                  <li>Pamban Bridge (பாம்பன் பாலம்)</li>
+                </ul>
+              </div>
+              <div class="map">
+                <h4>Map</h4>
+                <iframe title="Ramanathapuram map" src="https://maps.google.com/maps?q=ramanathapuram&t=&z=10&ie=UTF8&iwloc=&output=embed"></iframe>
+              </div>
+            </div>
+            <div class="info">
+              <h4>Travel details</h4>
+              <p><b>Best time:</b> November – February</p>
+              <p><b>Cuisine:</b> Seafood, kolakatta</p>
+              <p><b>Festival:</b> Rameswaram temple festivities (nearby)</p>
+              <p class="tip"><b>Tip:</b> Strong sea winds—carry sun protection.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thanjavur -->
+        <div class="city" id="thanjavur">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-info">
+                <h3>Thanjavur (தஞ்சாவூர்) <span class="badge">Chola Heritage</span></h3>
+                <p class="desc">UNESCO monuments and a living legacy of classical arts.</p>
+              </div>
+            </div>
+            <div class="split">
+              <div class="list">
+                <h4>Top 5 historical places</h4>
+                <ul>
+                  <li>Brihadeeswara Temple (பெருவுடையார் கோவில்)</li>
+                  <li>Maratha Palace (மராத்தா அரண்மனை)</li>
+                  <li>Saraswathi Mahal Library (சரஸ்வதி மகால் நூலகம்)</li>
+                  <li>Gangaikonda Cholapuram (கங்கைகொண்ட சோழபுரம்)</li>
+                  <li>Vijayanagar Fort (விஜயநகரக் கோட்டை)</li>
+                </ul>
+              </div>
+              <div class="map">
+                <h4>Map</h4>
+                <iframe title="Thanjavur map" src="https://maps.google.com/maps?q=thanjavur&t=&z=11&ie=UTF8&iwloc=&output=embed"></iframe>
+              </div>
+            </div>
+            <div class="info">
+              <h4>Travel details</h4>
+              <p><b>Best time:</b> December – March</p>
+              <p><b>Cuisine:</b> Thanjavur thali, prasadam sweets</p>
+              <p><b>Festival:</b> Dance and music programs at the palace</p>
+              <p class="tip"><b>Tip:</b> Evening lighting at Big Temple is stunning.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+
+    <!-- Footer -->
+    <footer>
+      <div class="footer-wrap wrap">
+        <div class="footer-container">
+          <div class="rating-box">
+            <h4>Rate Your Experience</h4>
+            <div class="rating">
+              <span data-rating="5">★</span>
+              <span data-rating="4">★</span>
+              <span data-rating="3">★</span>
+              <span data-rating="2">★</span>
+              <span data-rating="1">★</span>
+            </div>
+            <div id="ratingMessage"></div>
+            <button id="submitRating">Submit</button>
+          </div>
+          <p class="copyright">
+            &copy; <span id="year"></span> Tamil Nadu Tourism. All rights reserved.
+          </p>
+        </div>
+        <nav>
+          <a href="#home">Home</a>
+        </nav>
+      </div>
+    </footer>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // Initialize Leaflet map at Earth view
+    const map = L.map('map').setView([20, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
+
+    // Click progression: Earth -> India -> Tamil Nadu -> Website
+    let stage = 1;
+    document.addEventListener('click', function() {
+      if (stage === 1) {
+        map.flyTo([20.5937, 78.9629], 5); // India
+        stage = 2;
+      } else if (stage === 2) {
+        map.flyTo([11.1271, 78.6569], 7); // Tamil Nadu
+        stage = 3;
+      } else if (stage === 3) {
+        // Show website, hide map
+        document.getElementById('map').style.display = 'none';
+        document.getElementById('website').style.display = 'block';
+        document.body.style.background = 'var(--bg)';
+        document.body.style.color = 'var(--fg)';
+      }
+    });
+
+    // Smooth scroll for internal links
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, { capture: true });
+
+    // Footer year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Rating widget functionality for website
+    const ratingSpansWeb = document.querySelectorAll('#website .rating span');
+    let selectedRatingWeb = 0;
+    ratingSpansWeb.forEach(span => {
+      span.addEventListener('click', () => {
+        selectedRatingWeb = parseInt(span.getAttribute('data-rating'));
+        // Update visual selection
+        ratingSpansWeb.forEach(s => s.classList.remove('selected'));
+        for (let i = 5 - selectedRatingWeb; i < 5; i++) {
+          ratingSpansWeb[i].classList.add('selected');
+        }
+        document.querySelector('#website #ratingMessage').textContent = `You rated ${selectedRatingWeb} star${selectedRatingWeb > 1 ? 's' : ''}!`;
+      });
+    });
+
+    // Submit rating functionality
+    document.getElementById('submitRating').addEventListener('click', () => {
+      if (selectedRatingWeb > 0) {
+        const modal = document.getElementById('ratingThankModal');
+        modal.style.display = 'block';
+        setTimeout(() => modal.style.display = 'none', 4000);
+        // Optionally, disable further interactions
+        document.getElementById('submitRating').disabled = true;
+        ratingSpansWeb.forEach(span => span.style.pointerEvents = 'none');
+      } else {
+        alert('Please select a rating first.');
+      }
+    });
+
+
+  </script>
+</body>
+</html>
